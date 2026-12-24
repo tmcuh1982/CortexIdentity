@@ -1,0 +1,43 @@
+{
+  "dependencies": {
+    "cryptography": "51.0.1",
+    "httpx": "0.29.0",
+    "keyring": "25.7.0",
+    "pydantic": "2.14.4",
+    "webauthn": "2.8.0"
+  },
+  "host": {
+    "gateway": "3b6fb17df7f6340a1ee62759d657b58687ffbba65f42637a92e01dc96ca49414",
+    "hermes": "ad55226f41d3c2e9e212d59df9f68324e426971e806ca37a5611a67683784fa9",
+    "household": "a61886dbbb6c77b0891a45e60553485771ba7b0223d9925c1cdac5d7e680efc6",
+    "journal": "53f287a4c75b256cdeb0b998b156bfd48e2ed8292d32ac000ad6720d5058943c",
+    "production": "9776749e135e080d3c7716e101280126cabb12fca08498c2841901ad6255397d",
+    "reachy": "5d16a855c7aa4f464df16a691a4327c8dd2f98e911d19d502be0b41079d651d7",
+    "recovery": "ad7491642dfcf9b549af0dcff6bd349635ec82e7c4163ca8366e3bbc58132fcf",
+    "release": "9bcde807539328b958d89801cba79e52408dc21a8056e9f48a27f343f9a955c0",
+    "workflows": "2c9d1d6e403e3d3ba589cc8c21974e9c2729fa11b74d22626b2500c3ddf7e668"
+  },
+  "lock": "3fa45e8e1e62b6cf8d43cfef8c65747d96abd4daa8ae3ccb9f73a8ba5845c00a",
+  "packages": {
+    "cortexidentity": {
+      "sha256": "5af559bf9676720bb933844c151c47316526b77cb43cc9922c3c56627d20cec8",
+      "version": "0.16.0"
+    },
+    "cortexmemory": {
+      "sha256": "e2e8c9ffe66966d59338850545e92ca6c2be3881c0f2763c54571c44f7ab7808",
+      "version": "0.1.0.dev0"
+    },
+    "cortexmux": {
+      "sha256": "b8b4d7bd42dd6cafe15c2da6e790352dade118d31b6b6d1f98254dc95028a085",
+      "version": "1.4.1"
+    },
+    "cortexpolicy": {
+      "sha256": "334ec20df292846e2ca8723af32a018e8145e21845bce9515f39c654564f51f7",
+      "version": "0.1.0.dev0"
+    },
+    "cortexreachy": {
+      "sha256": "7a769dacc04d2870ce3e14533d67e6c69f218bf8aab359fb6397991faf2f5a84",
+      "version": "0.1.0.dev0"
+    }
+  }
+}

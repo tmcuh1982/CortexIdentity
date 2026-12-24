@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.*_cache/
+dist/
+*.db*
+*.sqlite*
+.env*
+.DS_Store
+
+*.ciarchive
+*.cmbackup
+quarantine-*/
+recovered-*/
+dossier.json
+dossier.sig
+*.proof
