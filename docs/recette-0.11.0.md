@@ -1,6 +1,6 @@
 # Recette globale de CortexIdentity 0.11.0
 
-18 décembre 2026 · [Cahier des charges 0.1](../../CortexMemory/docs/cahier-des-charges.md) · [Recette antérieure](recette-0.7.0.md)
+18 décembre 2026 · Cahier des charges 0.1 (`../../CortexMemory/docs/cahier-des-charges.md`) · [Recette antérieure](recette-0.7.0.md)
 
 **Décision proposée — poursuivre les essais isolés et maintenir la mise en service fermée.**
 Aucune fuite des marqueurs contrôlés, confusion de site ou remise interdite
@@ -64,7 +64,7 @@ toute qualification reproductible.
 ## Matrice de conformité
 
 Chaque ligne distingue ce qui est vérifié de ce qui manque. Les scénarios
-du [pilote Memory](../../CortexMemory/docs/recette.md) ne sont pas tous
+du pilote Memory (`../../CortexMemory/docs/recette.md`) ne sont pas tous
 exposés par [GatewayRobot](../integration/gateway.py).
 
 | Réf. | Preuve hors ligne | Écart ou validation restante |

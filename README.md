@@ -4,6 +4,42 @@ CortexIdentity gère en mémoire les sessions des robots des résidences PL et B
 Le noyau fonctionne hors ligne. L’option `gateway` ajoute TLS mutuel et WebAuthn. Un seul
 processus de confiance partage une instance d’`Authority` entre les appareils.
 
+> **Essais sur données fictives uniquement.** La [recette 0.16.0](docs/recette-0.16.0.md)
+> signale deux blocages pour la mise en service PL–BE, le chiffrement du stockage
+> actif et la reprise du journal métier. La liaison réelle reste à qualifier.
+
+## Essayer le noyau en local
+
+Avec Git et uv, depuis un répertoire de travail vide, installer les dépendances
+verrouillées puis exécuter les tests de session sur données fictives.
+La première installation peut nécessiter un accès réseau.
+
+```sh
+git clone https://github.com/tmcuh1982/CortexIdentity.git
+cd CortexIdentity
+uv sync --locked
+uv run --offline pytest -q tests/test_identity.py
+```
+
+Pour suivre une session pas à pas, reprendre [l’exemple Python](#compatibilité-et-cycle-de-vie)
+dans `uv run python`. Il montre comment ouvrir une conversation publique, confirmer
+une identité fictive puis interrompre la session. En production, le serveur vérifie
+l’identité avant tout appel à `verify`. CortexPolicy décide des droits et le
+composant de restitution contrôle le canal de sortie.
+
+## Guides
+
+| Objectif | Point de départ |
+| --- | --- |
+| Comprendre les changements de version | [Historique](CHANGELOG.md) |
+| Installer les cinq dépôts ensemble | [Profil de livraison](#profil-de-livraison-0160) |
+| Raccorder un téléphone ou un robot | [Passerelle et téléphone](#passerelle-et-téléphone) |
+| Préparer les essais physiques | [Wireless PL](docs/wireless-pl-0.14.0.md) puis [liaison PL–BE](docs/intersite-0.16.0.md) |
+| Vérifier une contribution | [Développement](#développement) |
+
+Les chemins vers `CortexMemory` et `CortexReachy` sont relatifs au document
+qui les cite et supposent des dépôts voisins sur le disque.
+
 ## Parcours métier et synchronisation
 
 Le [guide de la phase 14](docs/parcours-0.15.0.md) décrit le branchement
@@ -809,7 +845,7 @@ et interrompt les sorties. Le site décrit l’appareil uniquement.
 
 Conserver les dépôts voisins sous leur nom d’origine. Utiliser Python 3.14.
 Consulter [AGENTS.md](AGENTS.md) et le
-[cahier des charges](../CortexMemory/docs/cahier-des-charges.md).
+cahier des charges (`../CortexMemory/docs/cahier-des-charges.md`).
 
 ```sh
 uv sync --locked

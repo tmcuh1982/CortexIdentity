@@ -5,7 +5,7 @@ CortexMemory reste utilisable après la seule révocation d’un robot dans
 CortexIdentity. Le parcours protégé de LinkedRobot refuse bien de continuer.
 La propagation à toutes les sorties doit être garantie avant mise en service.
 
-Référentiel [Reachy à deux résidences](../../CortexMemory/docs/cahier-des-charges.md),
+Référentiel Reachy à deux résidences (`../../CortexMemory/docs/cahier-des-charges.md`),
 version 0.1. Recette sur les sources locales du jour, non figées par un commit
 commun. Aucun accès aux profils personnels, à un agenda réel, au réseau des
 résidences, au matériel ou au trousseau du poste. Aucun changement de code
@@ -56,14 +56,14 @@ façade CortexMux avec un seul fournisseur fictif. Il n’ouvre aucun port.
 Cette observation concerne une révocation partielle dans le processus de
 confiance. Elle ne démontre ni accès distant ni fuite de données personnelles.
 [Identity](../src/cortexidentity/provisioned.py) et
-[Memory](../../CortexMemory/src/cortexmemory/service.py) disposent de deux cycles
+Memory (`../../CortexMemory/src/cortexmemory/service.py`) disposent de deux cycles
 de révocation indépendants. La procédure manuelle du README demande déjà les
 deux appels. Le défaut d’intégration est l’absence de garantie que les deux
 ont abouti avant la sortie suivante, notamment si l’hôte est interrompu.
 
 ## Couverture du cahier des charges
 
-Les [tests Memory](../../CortexMemory/docs/recette.md) associés à T01–T18
+Les tests Memory (`../../CortexMemory/docs/recette.md`) associés à T01–T18
 réussissent tous dans leur périmètre simulé. Les contrôles suivants indiquent
 ce qui reste à établir pour le système complet.
 

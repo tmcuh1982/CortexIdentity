@@ -14,7 +14,7 @@ les politiques de service ou les sessions.
 | Bases actives et espace de restauration | Volume local protégé |
 | Témoin Identity | Volume indépendant des bases et des archives |
 | Archives datées et authentifiées | Troisième volume indépendant, hors du Mac |
-| Journal Memory, témoin et réplique | Selon la [procédure Memory](../../CortexMemory/docs/reprise.md), hors du lot restauré |
+| Journal Memory, témoin et réplique | Selon la procédure Memory (`../../CortexMemory/docs/reprise.md`), hors du lot restauré |
 | Clés, approbations, droits et règles réseau | Gestionnaires de confiance, à rétablir séparément dans leur état courant |
 
 `require_separation` compare les identifiants de volume du système de fichiers

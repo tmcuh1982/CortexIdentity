@@ -7,8 +7,8 @@ effectives n’a été fournie. Maintenir l’essai BE fermé jusqu’à accepta
 
 ## Ce qui existe dans CortexReachy
 
-Le [module live](../../CortexReachy/src/cortexreachy/live.py) prépare des
-observations caméra et micro avec le SDK. Le [simulateur](../../CortexReachy/examples/jarvis_sim.py)
+Le module live (`../../CortexReachy/src/cortexreachy/live.py`) prépare des
+observations caméra et micro avec le SDK. Le simulateur (`../../CortexReachy/examples/jarvis_sim.py`)
 utilise deux instances de MockupSimBackend. Le profil de dialogue de Jarvis
 Web et sa route Tailscale ne suffisent pas à établir l’identité du Wireless.
 
