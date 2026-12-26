@@ -25,7 +25,7 @@
       "version": "0.16.0"
     },
     "cortexmemory": {
-      "sha256": "efb0235d8f75154fe5bdf5baf033fa140d8009866689792653a5c417d4d669e8",
+      "sha256": "06e349567aad89913c7e010fb4fbc915089ca71245c1a5bfcb055cad26a1b1f3",
       "version": "0.1.0.dev0"
     },
     "cortexmux": {
