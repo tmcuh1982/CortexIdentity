@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "cbor2>=5.6,<6"]
+dev = ["cortexmemory[phone]==0.1.0.dev0", "pytest", "cbor2>=5.6,<6"]
 
 [tool.uv.sources]
 cortexidentity = { path = "..", editable = true }

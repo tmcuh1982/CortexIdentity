@@ -1,5 +1,12 @@
 # Changelog
 
+## Non publié
+
+- Prototype web hors ligne distinct de la distribution robot. Deux applications
+  WSGI fictives vérifient les droits locaux et interrompent la restitution après
+  révocation. Les confirmations simulées sont liées à la session et à la version.
+- Ajout des tests de conformité, dont la concurrence et la panne d’un site.
+
 ## 0.16.0 — 18 décembre 2026
 
 - Qualification PL–BE hors ligne avec vérification du dossier Wireless PL,

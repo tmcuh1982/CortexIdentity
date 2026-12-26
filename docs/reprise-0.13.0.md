@@ -39,8 +39,14 @@ from integration.mac_storage import mac_controls
 
 privacy = mac_controls(
     controls,  # les six contrôles d’isolation et de purge propres au site
-    files=(identity_path, memory_path, memory_journal_path, business_path,
-           archive_dir, staging_dir),
+    files=(
+        identity_path,
+        memory_path,
+        memory_journal_path,
+        business_path,
+        archive_dir,
+        staging_dir,
+    ),
     keys={"memory": memory_key, "journal": business_key, "archives": archive_key},
 )
 privacy.require_storage()

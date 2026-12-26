@@ -156,6 +156,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "cbor2" },
+    { name = "cortexmemory", extra = ["phone"] },
     { name = "pytest" },
 ]
 
@@ -174,6 +175,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "cbor2", specifier = ">=5.6,<6" },
+    { name = "cortexmemory", extras = ["phone"], directory = "../../CortexMemory" },
     { name = "pytest" },
 ]
 
@@ -186,11 +188,20 @@ dependencies = [
     { name = "pydantic" },
 ]
 
+[package.optional-dependencies]
+phone = [
+    { name = "qrcode" },
+    { name = "webauthn" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "cryptography", specifier = ">=48.0.1" },
     { name = "pydantic", specifier = ">=2.10,<3" },
+    { name = "qrcode", marker = "extra == 'phone'", specifier = ">=8,<9" },
+    { name = "webauthn", marker = "extra == 'phone'", specifier = ">=2.2,<3" },
 ]
+provides-extras = ["phone"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -668,6 +679,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/85/9f/01a1a99704853cb63f253eea009390c88e7131c67e66a0a02099a8c917cb/pywin32-ctypes-0.2.3.tar.gz", hash = "sha256:d162dc04946d704503b2edc4d55f3dba5c1d539ead017afa00142c38b9885755", size = 29471, upload-time = "2024-08-14T10:15:34.626Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/de/3d/8161f7711c017e01ac9f008dfddd9410dff3674334c233bde66e7ba65bbf/pywin32_ctypes-0.2.3-py3-none-any.whl", hash = "sha256:8a1513379d709975552d202d942d9837758905c8d01eb82b8bcc30918929e7b8", size = 30756, upload-time = "2024-08-14T10:15:33.187Z" },
+]
+
+[[package]]
+name = "qrcode"
+version = "8.3.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "colorama", marker = "sys_platform == 'win32'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/36/c6/bc72f854906221b32dabed4c1b4b8647870356aeb62b54e3d00758abbd72/qrcode-8.3.1.tar.gz", hash = "sha256:1cfeaea9b4412af65ed8a9975473e892d00e6e2fee81fa1ba2d4c6e75a103760", size = 61293, upload-time = "2026-12-16T22:31:55.918Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/cb/3b/1d8a6af6db744ba52478a23957c081691a16276bd81543abf99635b64ad1/qrcode-8.3.1-py3-none-any.whl", hash = "sha256:2676ce398e63997f1b56398940dd7371188de4953c6443f42f4d039f17a0f905", size = 68622, upload-time = "2026-12-16T22:31:54.3Z" },
 ]
 
 [[package]]
