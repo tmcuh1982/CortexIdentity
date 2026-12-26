@@ -12,6 +12,7 @@ DELIVERY = ROOT / "delivery"
 DEPENDENCIES = ("pydantic", "httpx", "webauthn", "cryptography", "keyring")
 ADAPTERS = (
     "production",
+    "mac_storage",
     "gateway",
     "household",
     "journal",

@@ -12,10 +12,16 @@ from uuid import uuid4
 
 from cortexmemory import Store
 from cortexmemory.vault import Vault
+from cortexmemory.witness import Witness
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from cortexidentity import RegistryStore
 
+from .journal import Journal
+from .production import PrivacyControls
+
+_JOINT = b"CIJOINT2"
+_LENGTH = struct.Struct(">Q")
 _LABEL = b"CortexIdentity/paired/v1"
 _HEADER = struct.Struct(">QQ")
 _DAY = timedelta(days=1)
@@ -62,13 +68,24 @@ class Recovered:
 class Archives:
     """One dedicated directory and one independent 256-bit key per installation."""
 
-    def __init__(self, directory: Path, key: bytes) -> None:
+    def __init__(
+        self, directory: Path, key: bytes, *, privacy: PrivacyControls
+    ) -> None:
         if not isinstance(key, bytes) or len(key) != 32 or not directory.is_dir():
             raise RecoveryError
+        self._privacy = privacy
         self._root = directory.resolve()
         self._cipher = AESGCM(key)
 
-    def save(self, identity: RegistryStore, memory: Store) -> Path:
+    def save(
+        self, identity: RegistryStore, memory: Store, *, journal: Journal | None
+    ) -> Path:
+        self._privacy.require_storage(
+            self._root,
+            identity.recovery_paths()[0],
+            *([journal.path] if journal else []),
+        )
+        self._privacy.require_store_paths(memory)
         require_separation(*identity.recovery_paths(), self._root)
         now = int(datetime.now(UTC).timestamp())
         path = self._root / f"{uuid4().hex}.ciarchive"
@@ -77,6 +94,9 @@ class Archives:
             memory.backup(archive)
             image = identity.snapshot_bytes()
             data = _HEADER.pack(now, len(image)) + image + archive.read_bytes()
+            if journal is not None:
+                payload = journal.snapshot_bytes()
+                data = _JOINT + _LENGTH.pack(len(payload)) + payload + data
             nonce = token_bytes(12)
             _publish(
                 path,
@@ -84,7 +104,7 @@ class Archives:
             )
         return path
 
-    def _read(self, path: Path) -> tuple[datetime, bytes, bytes]:
+    def _read(self, path: Path) -> tuple[datetime, bytes, bytes, bytes | None]:
         if (
             path.parent.resolve() != self._root
             or path.suffix != ".ciarchive"
@@ -95,6 +115,14 @@ class Archives:
         raw = path.read_bytes()
         try:
             data = self._cipher.decrypt(raw[:12], raw[12:], _LABEL + path.name.encode())
+            journal = None
+            if data.startswith(_JOINT):
+                (length,) = _LENGTH.unpack_from(data, len(_JOINT))
+                start = len(_JOINT) + _LENGTH.size
+                if not length or start + length >= len(data):
+                    raise RecoveryError
+                journal = data[start : start + length]
+                data = data[start + length :]
             stamp, size = _HEADER.unpack_from(data)
             end = _HEADER.size + size
             if not size or end >= len(data):
@@ -103,6 +131,7 @@ class Archives:
                 datetime.fromtimestamp(stamp, UTC),
                 data[_HEADER.size : end],
                 data[end:],
+                journal,
             )
         except Exception:  # noqa: BLE001 - never disclose archive details
             raise RecoveryError from None
@@ -110,9 +139,10 @@ class Archives:
     def rotate(self) -> int:
         """Only authenticated archives of this installation. Ignore file mtimes."""
         now = datetime.now(UTC)
+        self._privacy.require_storage(self._root)
         expired = []
         for path in self._root.glob("*.ciarchive"):
-            created, _, _ = self._read(path)
+            created, _, _, _ = self._read(path)
             if created > now:
                 raise RecoveryError
             if now - created >= 30 * _DAY:
@@ -129,13 +159,17 @@ class Archives:
         witness: Path,
         vault: Vault,
         incident: datetime,
-        validate: Callable[[RegistryStore, Store], bool],
+        journal: tuple[bytes, Witness] | None,
+        validate: Callable[..., bool],
         purge_derivatives: Callable[[], bool],
     ) -> Recovered:
         """Restore into new private staging only. No overwrite or automatic cutover."""
+        self._privacy.require_storage(self._root, parent, vault.path)
         require_separation(parent, witness, self._root)
         incident = _utc(incident)
-        created, image, memory = self._read(path)
+        created, image, memory, payload = self._read(path)
+        if (journal is None) != (payload is None):
+            raise RecoveryError
         age = incident - created
         delay = datetime.now(UTC) - incident
         if not timedelta() <= age <= _DAY or not timedelta() <= delay < timedelta(
@@ -149,6 +183,11 @@ class Archives:
             _publish(work / "identity.db", image)
             _publish(work / "memory.cmbackup", memory)
             try:
+                business = None
+                if journal is not None and payload is not None:
+                    destination = stage / "journal"
+                    _publish(destination, payload)
+                    business = Journal(destination, *journal)
                 with RegistryStore(work / "identity.db", witness):
                     pass
                 (work / "identity.db").rename(stage / "identity.db")
@@ -158,7 +197,14 @@ class Archives:
                         if purge_derivatives() is not True:
                             raise RecoveryError
                         try:
-                            if validate(identity, store) is not True:
+                            valid = (
+                                validate(identity, store)
+                                if business is None
+                                else validate(identity, store, business)
+                            )
+                            if business is not None:
+                                business.check()
+                            if valid is not True:
                                 raise RecoveryError
                             if identity.has_pending_revocations():
                                 raise RecoveryError

@@ -3,12 +3,14 @@
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from itertools import count
+from secrets import token_bytes
 from uuid import uuid4
 
 import httpx
 import pytest
 from cortexmemory import Access, Fact, Store
 from cortexmemory.service import Device, Service
+from cortexmemory.vault import Vault
 from cortexpolicy import Grant, Policy
 from cortexreachy import configure_resident
 
@@ -43,13 +45,20 @@ def setup_host(gateway, local, monkeypatch, tmp_path):
         return httpx.Response(200, json={"models": [local[2]]})
 
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", catalog)
-    with Store(tmp_path / "pilot.db") as store:
+    privacy = PrivacyControls(*([lambda: True] * 8))
+    with privacy.open_store(
+        tmp_path / "pilot.db",
+        vault=Vault(token_bytes(32), tmp_path / "pilot-recovery.db"),
+    ) as store:
         policy = Policy()
         memory = Service(store)
         device = Device(name="a", site="PL", room="test")
         key = memory.provision(device)
         configure_resident(
-            Grant(person="demo", homes={"PL"}), policy, memory, recording=True
+            Grant(person="demo", homes={"PL"}, read={"PL"}),
+            policy,
+            memory,
+            recording=True,
         )
         access = Access(
             device="a",
@@ -80,7 +89,7 @@ def setup_host(gateway, local, monkeypatch, tmp_path):
         )
         config = {
             "authority": auth,
-            "privacy": PrivacyControls(*([lambda: True] * 6)),
+            "privacy": privacy,
             "memory": memory,
             "policy": policy,
             "administrator": "demo",
@@ -214,3 +223,38 @@ def test_loss_of_channel_after_start(setup_host):
     with pytest.raises(PermissionError):
         turn.read_private(item.id, item.version)
     assert events == [None]
+
+
+def test_missing_vault(setup_host, tmp_path):
+    config, *_ = setup_host
+    with Store(tmp_path / "plain.db") as store:
+        config["memory"] = Service(store)
+        with pytest.raises(PermissionError):
+            ProductionHost(**config)
+
+
+@pytest.mark.parametrize("probe", ["encrypted_volume", "keys_available"])
+def test_storage_lost(setup_host, probe):
+    config, *_ = setup_host
+    available = [True]
+    config["privacy"] = replace(config["privacy"], **{probe: lambda: available[0]})
+    host = ProductionHost(**config)
+    available[0] = False
+    assert not host._ready()
+    with pytest.raises(PermissionError):
+        host.resume()
+    available[0] = True
+    assert not host._ready()
+    host.resume()
+    assert host._ready()
+
+
+def test_storage_probe_error_before_creation(tmp_path):
+    def unavailable():
+        raise OSError
+
+    privacy = PrivacyControls(*([lambda: True] * 7), unavailable)
+    vault = Vault(token_bytes(32), tmp_path / "recovery.db")
+    with pytest.raises(PermissionError):
+        privacy.open_store(tmp_path / "data.db", vault=vault)
+    assert not list(tmp_path.iterdir())

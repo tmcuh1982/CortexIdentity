@@ -23,7 +23,7 @@ from cortexidentity import (
 from cortexidentity.station import StationFleet
 
 from . import recovery
-from .production import ProductionHost
+from .production import PrivacyControls, ProductionHost
 from .reachy import LinkedRobot
 from .recette_0120 import gateway as gateway  # noqa: PLC0414
 from .recette_0120 import homes as homes  # noqa: PLC0414
@@ -53,7 +53,9 @@ def disks(tmp_path, monkeypatch):
     witness = tmp_path / "witness.db"
     monkeypatch.setattr(recovery, "_volume", lambda p: {root: 1, witness: 2}.get(p, 3))
     vault = Vault(token_bytes(32), tmp_path / "journal.db")
-    archives = Archives(root, token_bytes(32))
+    archives = Archives(
+        root, token_bytes(32), privacy=PrivacyControls(*([lambda: True] * 8))
+    )
     with (
         RegistryStore(tmp_path / "live.db", witness, create=True) as identity,
         Store(tmp_path / "live-memory.db", vault=vault) as db,
@@ -83,7 +85,7 @@ def test_paired_recovery(disks, tmp_path, caplog, local):
     auth.bind_revocations(
         Service(db), Policy(), extra={"station": StationFleet(lambda _: False)}
     )
-    old = archives.save(identity, db)
+    old = archives.save(identity, db, journal=None)
     with pytest.raises(RevocationPending):
         auth.revoke_device("a")
     access = Access(
@@ -111,7 +113,7 @@ def test_paired_recovery(disks, tmp_path, caplog, local):
         scope="home",
         confirmed=True,
     )
-    current = archives.save(identity, db)
+    current = archives.save(identity, db, journal=None)
     assert marker.encode() not in current.read_bytes()
     db.forget(access, gone.id, 1, confirmed=True)
     db.close()
@@ -135,6 +137,7 @@ def test_paired_recovery(disks, tmp_path, caplog, local):
         return store.search(access) == [keep]
 
     args = {
+        "journal": None,
         "parent": tmp_path,
         "witness": witness,
         "vault": vault,
@@ -177,7 +180,7 @@ def test_paired_recovery(disks, tmp_path, caplog, local):
         live.bind_revocations(
             service, policy, extra={"station": StationFleet(lambda _: True)}
         )
-        policy.configure(Grant(person="demo", homes={"BE"}))
+        policy.configure(Grant(person="demo", homes={"BE"}, read={"BE"}))
         service.configure(
             MemoryPolicy(
                 person="demo", homes={"BE"}, recording=True, obsidian_homes={"BE"}
@@ -212,14 +215,16 @@ def test_paired_recovery(disks, tmp_path, caplog, local):
 )
 def test_failed_recovery(disks, tmp_path, cause, clock):
     archives, identity, db, vault, witness = disks
-    path = archives.save(identity, db)
+    path = archives.save(identity, db, journal=None)
     db.close()
     identity.close()
     incident = clock.instant
     if cause == "damage":
         path.write_bytes(path.read_bytes()[:-1])
     elif cause == "wrong_key":
-        archives = Archives(path.parent, token_bytes(32))
+        archives = Archives(
+            path.parent, token_bytes(32), privacy=PrivacyControls(*([lambda: True] * 8))
+        )
     elif cause == "invalid_memory":
         vault = Vault(token_bytes(32), vault.path)
     elif cause == "too_old":
@@ -232,6 +237,7 @@ def test_failed_recovery(disks, tmp_path, cause, clock):
     with pytest.raises(RecoveryError):
         archives.recover(
             path,
+            journal=None,
             parent=tmp_path,
             witness=witness,
             vault=vault,
@@ -244,11 +250,11 @@ def test_failed_recovery(disks, tmp_path, cause, clock):
 
 def test_authenticated_retention(disks, clock):
     archives, identity, db, *_ = disks
-    old = archives.save(identity, db)
+    old = archives.save(identity, db, journal=None)
     unrelated = old.with_suffix(".txt")
     unrelated.touch()
     clock.instant += timedelta(days=29)
-    recent = archives.save(identity, db)
+    recent = archives.save(identity, db, journal=None)
     assert archives.rotate() == 0
     clock.instant += timedelta(days=1)
     assert archives.rotate() == 1
@@ -277,6 +283,8 @@ def test_daily_and_quarterly(clock):
 @pytest.mark.parametrize(
     "probe",
     [
+        "encrypted_volume",
+        "keys_available",
         "independent_storage",
         "cloud_disabled",
         "outbound_blocked",
@@ -368,3 +376,106 @@ def test_isolation_lost_during_generation(setup_host, local):
     state[0] = True
     with pytest.raises(PermissionError):
         host.open(**opening)
+
+
+def test_joint_archive(disks, tmp_path):
+    from cortexmemory.witness import FileWitness
+    from cryptography.fernet import Fernet
+
+    from .journal import Journal
+
+    archives, identity, db, vault, witness = disks
+    key = Fernet.generate_key()
+    current = FileWitness(tmp_path / "business.witness")
+    source = Journal(tmp_path / "business", key, current, create=True)
+    source.revoke_person("demo")
+    pair = archives.save(identity, db, journal=None)
+    archive = archives.save(identity, db, journal=source)
+    assert source.snapshot_bytes() not in archive.read_bytes()
+    source.path.unlink()
+    db.close()
+    identity.close()
+    args = {
+        "parent": tmp_path,
+        "witness": witness,
+        "vault": vault,
+        "incident": datetime.now(UTC),
+        "purge_derivatives": lambda: True,
+        "validate": lambda *args: True,
+    }
+    with pytest.raises(RecoveryError):
+        archives.recover(pair, journal=(key, current), **args)
+    with pytest.raises(RecoveryError):
+        archives.recover(archive, journal=None, **args)
+    with pytest.raises(RecoveryError):
+        archives.recover(archive, journal=(Fernet.generate_key(), current), **args)
+    assert not list(tmp_path.glob("recovered-*"))
+
+    def validate(registry, store, journal):
+        journal.revoke_device("a")
+        return True
+
+    args["validate"] = validate
+    result = archives.recover(archive, journal=(key, current), **args)
+    recovered = Journal(result.directory / "journal", key, current)
+    with recovered.transaction() as state:
+        assert state.user_epochs == {"demo": 1}
+        assert state.device_epochs == {"a": 1}
+    latest = current.read()
+    with pytest.raises(RecoveryError):
+        archives.recover(archive, journal=(key, current), **args)
+    assert current.read() == latest
+    assert archives.rotate() == 0
+
+
+def test_mac_storage(tmp_path, monkeypatch):
+    import plistlib
+    from base64 import urlsafe_b64encode
+    from types import SimpleNamespace
+
+    from . import mac_storage
+
+    keys = {name: token_bytes(32) for name in ("memory", "journal", "archives")}
+    values = {
+        "storage." + name: urlsafe_b64encode(key).decode() for name, key in keys.items()
+    }
+    monkeypatch.setattr(
+        mac_storage, "MacKeychain", lambda: SimpleNamespace(read=values.get)
+    )
+    monkeypatch.setattr(mac_storage, "_mount", lambda path: tmp_path)
+    info = {
+        "MountPoint": str(tmp_path),
+        "Encryption": True,
+        "FileVault": False,
+        "Locked": False,
+    }
+    monkeypatch.setattr(
+        mac_storage.subprocess,
+        "run",
+        lambda *a, **k: SimpleNamespace(stdout=plistlib.dumps(info)),
+    )
+    privacy = mac_storage.mac_controls(
+        PrivacyControls(*([lambda: True] * 6)), files=(tmp_path / "active",), keys=keys
+    )
+    with pytest.raises(PermissionError):
+        privacy.require_storage()
+    info["FileVault"] = True
+    privacy.require_storage()
+    with pytest.raises(PermissionError):
+        privacy.open_store(
+            tmp_path / "other", vault=Vault(keys["memory"], tmp_path / "journal")
+        )
+    values["storage.memory"] = values["storage.archives"]
+    with pytest.raises(PermissionError):
+        privacy.require_storage()
+    values.clear()
+    with pytest.raises(PermissionError):
+        privacy.require_storage()
+
+
+def test_archive_storage_refusal(disks):
+    archives, identity, db, *_ = disks
+    archives._privacy = replace(archives._privacy, encrypted_volume=lambda: False)
+    with pytest.raises(PermissionError):
+        archives.save(identity, db, journal=None)
+    assert not list(archives._root.iterdir())

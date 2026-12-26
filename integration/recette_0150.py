@@ -7,7 +7,7 @@ from secrets import token_bytes
 from uuid import uuid4
 
 import pytest
-from cortexmemory import Conflict, Store, Unavailable
+from cortexmemory import Conflict, Unavailable
 from cortexmemory.service import Device, Service
 from cortexmemory.simulation import Deposit
 from cortexmemory.vault import Vault
@@ -57,7 +57,7 @@ def lab(setup_host, tmp_path, gateway):
         ),
     )
     sites = {"PL", "BE"}
-    with Store(
+    with config["privacy"].open_store(
         tmp_path / "data.db", vault=Vault(token_bytes(32), tmp_path / "recovery.db")
     ) as store:
         service = Service(store)
@@ -329,3 +329,57 @@ def test_disconnected(lab, setup_host):
         pl.schedule(
             uuid4(), (now[0] + timedelta(minutes=1)).astimezone(zone("PL")), "fiction"
         )
+
+
+@pytest.mark.parametrize("damage", [False, True])
+def test_interrupted_publication(tmp_path, monkeypatch, damage):
+    import os
+
+    path = tmp_path / "journal"
+    witness = FileWitness(tmp_path / "w")
+    key = Fernet.generate_key()
+    journal = Journal(path, key, witness, create=True)
+    replace_file = os.replace
+
+    def interrupt(source, target):
+        if target == path:
+            raise OSError
+        replace_file(source, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", interrupt)
+        with pytest.raises(Unavailable):
+            journal.revoke_person("demo")
+    latest = witness.read()
+    (pending,) = tmp_path.glob("*.pending")
+    if damage:
+        pending.write_bytes(path.read_bytes())
+        with pytest.raises(Unavailable):
+            Journal(path, key, witness)
+    else:
+        with pytest.raises(Unavailable):
+            Journal(path, Fernet.generate_key(), witness)
+        with Journal(path, key, witness).transaction() as state:
+            assert state.user_epochs == {"demo": 1}
+        assert not pending.exists()
+    assert witness.read() == latest
+
+
+def test_interrupted_creation(tmp_path, monkeypatch):
+    import os
+
+    path = tmp_path / "journal"
+    args = path, Fernet.generate_key(), FileWitness(tmp_path / "w")
+    link = os.link
+
+    def interrupt(source, target):
+        if target == path:
+            raise OSError
+        link(source, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "link", interrupt)
+        with pytest.raises(Unavailable):
+            Journal(*args, create=True)
+    Journal(*args)
+    assert path.is_file()

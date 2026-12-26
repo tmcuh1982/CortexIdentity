@@ -10,11 +10,12 @@
     "gateway": "3b6fb17df7f6340a1ee62759d657b58687ffbba65f42637a92e01dc96ca49414",
     "hermes": "ad55226f41d3c2e9e212d59df9f68324e426971e806ca37a5611a67683784fa9",
     "household": "a61886dbbb6c77b0891a45e60553485771ba7b0223d9925c1cdac5d7e680efc6",
-    "journal": "53f287a4c75b256cdeb0b998b156bfd48e2ed8292d32ac000ad6720d5058943c",
-    "production": "9776749e135e080d3c7716e101280126cabb12fca08498c2841901ad6255397d",
+    "journal": "bc01422fc1c54b588db4595c05df30bd7ea21ee5008a485e37e599666571f412",
+    "mac_storage": "9f135039e003199c1489c3f082273a40d0e0721fcf4abf70a1a31fbc82cf6bd8",
+    "production": "3c5add124059a58460cb3eae6adfe704d618cecd82f8363cd496ad27d1514e2b",
     "reachy": "5d16a855c7aa4f464df16a691a4327c8dd2f98e911d19d502be0b41079d651d7",
-    "recovery": "ad7491642dfcf9b549af0dcff6bd349635ec82e7c4163ca8366e3bbc58132fcf",
-    "release": "9bcde807539328b958d89801cba79e52408dc21a8056e9f48a27f343f9a955c0",
+    "recovery": "a8cebf03ff92971330487d306dfb3c3537ed1646ec3af93c3dd7722eefba1bc5",
+    "release": "af1aa03bc29e91df1fae52b585c67ce8f4fd2ed00caebf857d52bda9e0b5853f",
     "workflows": "2c9d1d6e403e3d3ba589cc8c21974e9c2729fa11b74d22626b2500c3ddf7e668"
   },
   "lock": "3fa45e8e1e62b6cf8d43cfef8c65747d96abd4daa8ae3ccb9f73a8ba5845c00a",
@@ -24,15 +25,15 @@
       "version": "0.16.0"
     },
     "cortexmemory": {
-      "sha256": "e2e8c9ffe66966d59338850545e92ca6c2be3881c0f2763c54571c44f7ab7808",
+      "sha256": "9b6d7173f8ad7f236702dace6daa1deaecd436205164602e94efbd8d0ae2b348",
       "version": "0.1.0.dev0"
     },
     "cortexmux": {
-      "sha256": "b8b4d7bd42dd6cafe15c2da6e790352dade118d31b6b6d1f98254dc95028a085",
+      "sha256": "b4a02ae9f3525c09263c7acf016c48d3f87621929f5dfa8a66fe439d595ebfca",
       "version": "1.4.1"
     },
     "cortexpolicy": {
-      "sha256": "334ec20df292846e2ca8723af32a018e8145e21845bce9515f39c654564f51f7",
+      "sha256": "1df270ae51582ac5594dfa51b8a48e0c6ae948cc724d8e2b04aa42b987104c79",
       "version": "0.1.0.dev0"
     },
     "cortexreachy": {
