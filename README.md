@@ -27,7 +27,15 @@ une identité fictive puis interrompre la session. En production, le serveur vé
 l’identité avant tout appel à `verify`. CortexPolicy décide des droits et le
 composant de restitution contrôle le canal de sortie.
 
-## Prototype web autonome
+## Adaptateur web facultatif
+
+Le [pilote du lot 2](docs/web-pilot.md) fournit une roue Python autonome,
+un adaptateur WSGI et un client navigateur. WebAuthn, plusieurs clés et
+la récupération par clé de secours sont testés hors ligne. Le [lot 3](docs/iphone-trial.md)
+ajoute un registre chiffré facultatif et le banc iPhone via Tailscale.
+Réserver le pilote aux données fictives. Les essais physiques restent à faire.
+
+### Prototype web autonome
 
 La [recette web](docs/web-security.md) utilise deux sites WSGI fictifs et
 un fournisseur simulé. Depuis ce dépôt, exécuter `uv run --offline pytest -q tests/test_web.py`.

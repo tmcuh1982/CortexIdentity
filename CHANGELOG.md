@@ -2,6 +2,23 @@
 
 ## Non publié
 
+- CortexIdentity Web 0.1.0a3 — Port HTTPS 9443 facultatif pour le banc
+  iPhone sans privilèges. Vérification stricte du port pour Host et Origin,
+  ainsi que pour les assertions WebAuthn. Le port par défaut reste 443.
+
+- Lot 3 web — CortexIdentity Web 0.1.0a2 ajoute un registre SQLite chiffré
+  avec témoin de reprise séparé. Les clés, compteurs et retraits persistent.
+  Les sessions et les défis disparaissent au redémarrage.
+- Banc macOS facultatif pour deux sites Tailscale indépendants avec contrôle
+  du pair iOS, TLS 1.3 et mesure du blocage et de l’accusé de masquage.
+  Seuls les contrôles hors ligne ont été exécutés.
+
+- Lot 2 web — Distribution autonome cortexidentity-web 0.1.0a1,
+  vérification WebAuthn et adaptateur WSGI. Ajout et retrait de clés,
+  récupération par clé de secours et fermeture des anciennes sessions.
+  Tests hors ligne des refus, de la concurrence et du masquage dans Chromium.
+  Les imports du premier banc restent disponibles via web.identity.
+
 - Prototype web hors ligne distinct de la distribution robot. Deux applications
   WSGI fictives vérifient les droits locaux et interrompent la restitution après
   révocation. Les confirmations simulées sont liées à la session et à la version.

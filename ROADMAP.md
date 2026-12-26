@@ -3,8 +3,10 @@
 ## Sécurité web réutilisable
 
 - [x] Lot 1 — [Contrat et recette hors ligne](docs/web-security.md) sur deux sites fictifs autonomes. Isolation, expiration, confirmation unique et révocation pendant la consultation.
-- [ ] Lot 2 — Adaptateur facultatif installable, WebAuthn par origine, cookies et CSRF, plusieurs clés et récupération. Tester les tâches en attente et le masquage dans un navigateur. Décider du fournisseur OIDC éventuel et du délai maximal de propagation.
-- [ ] Lot 3 — Qualifier deux domaines HTTPS privés sur Tailscale, un iPhone et un appareil exclu. Mesurer les délais et vérifier les reprises après coupure et redémarrage.
+- [x] Lot 2 — [Pilote installable](docs/web-pilot.md), WebAuthn par origine, cookies et CSRF, plusieurs clés, récupération par clé de secours, tâches en attente et masquage dans Chromium.
+- [x] Lot 3 logiciel — [Persistance et banc iPhone](docs/iphone-trial.md). Chiffrement, témoin indépendant, reprise après interruption, filtrage du pair et mesures séparées.
+- [ ] Avant ouverture — Définir les règles de secours, le délai de propagation et le besoin éventuel de SSO OIDC. Qualifier la séparation physique du témoin et la reprise des révocations distribuées.
+- [ ] Lot 3 terrain — Qualifier deux domaines HTTPS privés sur Tailscale, un iPhone et un appareil exclu. Mesurer les délais et vérifier les reprises après coupure et redémarrage.
 
 ## Autres pistes
 
