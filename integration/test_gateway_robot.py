@@ -41,7 +41,13 @@ def lab(gateway, tmp_path, request):
         sites = {"PL", "BE"}
         configure_resident(
             Grant(
-                person="demo", homes=sites, write=sites, common=True, common_write=True
+                person="demo",
+                homes=sites,
+                read=sites,
+                write=sites,
+                common=True,
+                common_read=True,
+                common_write=True,
             ),
             policy,
             memory,

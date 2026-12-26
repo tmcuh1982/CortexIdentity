@@ -125,35 +125,82 @@ class Journal:
             raise Unavailable
         return current.astimezone(UTC)
 
+    def _pending(self, digest: bytes) -> Path:
+        return self._path.with_name(f".{self._path.name}.{digest.hex()}.pending")
+
+    def _sync_directory(self) -> None:
+        fd = os.open(self._path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
     def _load(self) -> tuple[bytes, _State]:
         try:
             if self._path.is_symlink():
                 raise Unavailable
-            data = self._path.read_bytes()
-            digest = sha256(data).digest()
+            digest = self._witness.read()
+            try:
+                data = self._path.read_bytes()
+            except FileNotFoundError:
+                data = b""
+            if sha256(data).digest() == digest:
+                return digest, _State.model_validate_json(self._cipher.decrypt(data))
+
+            # Only finish the publication already selected by the witness.
+            pending = self._pending(digest)
+            if pending.is_symlink() or not pending.is_file():
+                raise Unavailable
+            data = pending.read_bytes()
+            if sha256(data).digest() != digest:
+                raise Unavailable
+            state = _State.model_validate_json(self._cipher.decrypt(data))
             if self._witness.read() != digest:
                 raise Unavailable
-            return digest, _State.model_validate_json(self._cipher.decrypt(data))
+            os.replace(pending, self._path)
+            self._sync_directory()
+            return digest, state
         except (ValueError, OSError, InvalidToken):
             raise Unavailable from None
 
+    @property
+    def path(self) -> Path:
+        return self._path
+
+    def snapshot_bytes(self) -> bytes:
+        digest, _ = self._load()
+        payload = self._path.read_bytes()
+        if sha256(payload).digest() != digest or self._witness.read() != digest:
+            raise Unavailable
+        return payload
+
+    def check(self) -> None:
+        self._load()
+
     def _commit(self, previous: bytes | None, state: _State) -> None:
         payload = self._cipher.encrypt(state.model_dump_json().encode())
-        with NamedTemporaryFile(dir=self._path.parent, delete=False) as out:
-            staged = Path(out.name)
-            try:
+        digest = sha256(payload).digest()
+        pending = self._pending(digest)
+        try:
+            if previous is None and os.path.lexists(self._path):
+                raise Unavailable
+            with NamedTemporaryFile(dir=self._path.parent) as out:
                 out.write(payload)
                 out.flush()
                 os.fsync(out.fileno())
-                if previous is None and os.path.lexists(self._path):
-                    raise Unavailable
-                self._witness.advance(previous, sha256(payload).digest())
-                if previous is None:
-                    os.link(staged, self._path)
-                else:
-                    os.replace(staged, self._path)
-            finally:
-                staged.unlink(missing_ok=True)
+                os.link(out.name, pending)
+            self._sync_directory()
+            # Even a failed advance may have written the new witness.
+            self._witness.advance(previous, digest)
+            if previous is None:
+                os.link(pending, self._path)
+                self._sync_directory()
+                pending.unlink()
+            else:
+                os.replace(pending, self._path)
+            self._sync_directory()
+        except OSError:
+            raise Unavailable from None
 
     @contextmanager
     def transaction(self) -> Iterator[_State]:

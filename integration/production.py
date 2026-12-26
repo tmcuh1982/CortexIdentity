@@ -3,11 +3,13 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from hashlib import sha256
+from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from cortexmemory import Memory
+from cortexmemory import Memory, Store
 from cortexmemory.service import Device, Service
+from cortexmemory.vault import Vault
 from cortexpolicy import Policy
 from cortexreachy.personality import Personality
 
@@ -52,6 +54,42 @@ class PrivacyControls:
     content_logging_disabled: Callable[[], bool]
     private_cache: Callable[[], bool]
     purge_derivatives: Callable[[], bool]
+    encrypted_volume: Callable[[], bool] = lambda: False
+    keys_available: Callable[[], bool] = lambda: False
+    storage_paths: frozenset[Path] | None = None
+
+    def require_storage(self, *paths: Path) -> None:
+        try:
+            ready = self.encrypted_volume() is True and self.keys_available() is True
+        except Exception:  # noqa: BLE001 - suppress probe diagnostics
+            ready = False
+        if self.storage_paths is not None and any(
+            path.resolve() not in self.storage_paths for path in paths
+        ):
+            raise PermissionError
+        if not ready:
+            raise PermissionError
+
+    def require_store_paths(self, store: Store) -> None:
+        if self.storage_paths is None:
+            return
+        for _, name, file in store._db.execute("PRAGMA database_list"):
+            if name != "temp" and (
+                not file or Path(file).resolve() not in self.storage_paths
+            ):
+                raise PermissionError
+
+    def open_store(self, path: Path, *, vault: Vault) -> Store:
+        """Check the deployment before SQLite can create any files."""
+        self.require_storage()
+        if not isinstance(vault, Vault) or not self.isolated():
+            raise PermissionError
+        if (
+            self.storage_paths is not None
+            and not {path.resolve(), vault.path.resolve()} <= self.storage_paths
+        ):
+            raise PermissionError
+        return Store(path, vault=vault)
 
     def isolated(self) -> bool:
         try:
@@ -174,6 +212,8 @@ class ProductionHost:
                 raise PermissionError
             extra = {**(extra or {}), "workflows": business.journal}
         self._robots: dict[str, GatewayRobot] = {}
+        if not self._storage_ready():
+            raise PermissionError
         authority.bind_revocations(
             memory, policy, extra={**(extra or {}), "station": self._fleet}
         )
@@ -182,6 +222,33 @@ class ProductionHost:
         if not self._privacy.isolated():
             raise PermissionError
         self._sleeping = False
+
+    def _storage_ready(self) -> bool:
+        try:
+            self._privacy.require_storage()
+            store = self._memory._store
+            if not isinstance(store._vault, Vault):
+                return False
+            paths = self._privacy.storage_paths
+            if paths is not None:
+                registry = self._auth._store
+                if (
+                    registry is not None
+                    and registry.recovery_paths()[0].resolve() not in paths
+                ):
+                    return False
+                self._privacy.require_store_paths(store)
+                if (
+                    self._business is not None
+                    and self._business.journal.path.resolve() not in paths
+                ):
+                    return False
+            store._vault.check(store._db)
+            if self._business is not None:
+                self._business.journal.check()
+        except Exception:  # noqa: BLE001 - suppress storage diagnostics
+            return False
+        return True
 
     def sleep(self) -> None:
         """Invalidate all conversations before suspension or incident handling."""
@@ -201,6 +268,8 @@ class ProductionHost:
     def resume(self) -> None:
         """No automatic session recovery. Recheck the local route after wake."""
         self.sleep()
+        if not self._storage_ready():
+            raise PermissionError
         self._auth.retry_revocations()
         if not self._privacy.isolated() or self._phone.ready() is not True:
             raise PermissionError
@@ -210,7 +279,11 @@ class ProductionHost:
     def _ready(self) -> bool:
         if self._sleeping:
             return False
-        if self._fleet.purge_pending or not self._privacy.isolated():
+        if (
+            self._fleet.purge_pending
+            or not self._privacy.isolated()
+            or not self._storage_ready()
+        ):
             self.sleep()
             return False
         return True

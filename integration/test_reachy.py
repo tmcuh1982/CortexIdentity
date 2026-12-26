@@ -21,6 +21,7 @@ def homes(tmp_path, request):
             Grant(
                 person="demo",
                 homes=sites,
+                read=sites,
                 write=sites,
                 correct=getattr(request, "param", set()),
             ),

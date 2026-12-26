@@ -1,12 +1,12 @@
-# Reprise coordonnée et confidentialité en 0.13.0
+# Reprise coordonnée et confidentialité du profil de production
 
 ## Préparer les supports
 
 Réserver ce parcours à un hôte de confiance, à un seul écrivain et à des
 bases assez petites pour une sauvegarde en mémoire. Utiliser des répertoires
 privés chiffrés, hors Git. L’archive réunit l’image SQLite Identity et la
-sauvegarde déjà chiffrée de CortexMemory. Elle ne contient ni le témoin
-Identity, ni le journal courant et le témoin de Memory, ni les clés,
+sauvegarde déjà chiffrée de CortexMemory et le journal métier chiffré. Elle ne contient ni le témoin
+Identity, ni le témoin métier, ni le journal courant et le témoin de Memory, ni les clés,
 les politiques de service ou les sessions.
 
 | Élément | Emplacement attendu |
@@ -23,9 +23,43 @@ même disque. L’exploitant doit confirmer l’indépendance physique, la prés
 des bons supports et les protections du stockage Memory. Les bases SQLite
 actives et les répertoires de quarantaine nécessitent un disque chiffré.
 
+## Raccorder macOS
+
+Préparer les répertoires privés et les trois clés indépendantes de 32 octets
+hors de Git. Dans le Trousseau macOS, utiliser le service
+`local.cortexidentity.v1` et les comptes `storage.memory`, `storage.journal`,
+`storage.archives`. Chaque valeur est la clé en Base64 URL avec remplissage.
+Le raccordement lit les entrées existantes sans les créer. Ne jamais afficher
+les valeurs. Fournir les mêmes clés brutes au code ci-dessous et aux composants
+correspondants. Fernet reçoit la forme encodée de la clé métier.
+
+```python
+from base64 import urlsafe_b64encode
+from integration.mac_storage import mac_controls
+
+privacy = mac_controls(
+    controls,  # les six contrôles d’isolation et de purge propres au site
+    files=(identity_path, memory_path, memory_journal_path, business_path,
+           archive_dir, staging_dir),
+    keys={"memory": memory_key, "journal": business_key, "archives": archive_key},
+)
+privacy.require_storage()
+journal_key = urlsafe_b64encode(business_key)
+```
+
+Utiliser les chemins absolus des fichiers et des répertoires. La sonde vérifie
+les volumes concernés et celui des fichiers temporaires avec `diskutil`.
+Elle exige FileVault, le chiffrement et un volume déverrouillé. Un disque
+absent, une réponse incomplète ou une clé différente bloque l’accès.
+Passer `privacy` à `ProductionHost` et à `Archives`. Ouvrir Memory avec
+`privacy.open_store(memory_path, vault=current_vault)`. Pour une reprise sur
+un nouveau volume, reconstruire les contrôles avec les chemins de reprise
+avant restauration, puis avec les fichiers validés avant réouverture.
+Ne pas remplacer une sonde indisponible par une valeur affirmative.
+
 ## Sauvegarder et entretenir
 
-Suspendre les écritures et les dialogues des deux services pendant la copie.
+Suspendre les écritures et les dialogues des trois composants pendant la copie.
 Utiliser un `Store` associé à un `Vault` Memory. Fournir à `Archives` une clé
 aléatoire indépendante de 32 octets depuis le gestionnaire de secrets.
 Ne jamais la passer en argument de commande. Employer un répertoire dédié
@@ -35,15 +69,19 @@ des copies concernées.
 ```python
 from integration.recovery import Archives
 
-archives = Archives(archive_dir, archive_key)
-archive = archives.save(registry_store, memory_store)
+archives = Archives(archive_dir, archive_key, privacy=privacy)
+archive = archives.save(registry_store, memory_store, journal=business_journal)
 ```
 
 Le nom aléatoire du fichier participe à l’authentification AES-256-GCM.
 Conserver ce nom pendant le transport. Le fichier est publié sans écraser
 une copie antérieure. Il faut une nouvelle sauvegarde après toute modification
-du registre ou tout accusé de révocation. Une copie quotidienne peut déjà
-être inutilisable si le témoin Identity a avancé.
+du registre, du journal métier ou tout accusé de révocation. Une copie quotidienne peut déjà
+être inutilisable si le témoin Identity ou métier a avancé. Une archive antérieure au témoin
+métier ne permet pas de reconstruire les modifications manquantes. Garder le
+témoin indépendant et ne jamais le réinitialiser. Pour les anciennes paires
+sans journal uniquement, passer explicitement `journal=None` aux deux appels
+et utiliser un rappel à deux arguments. Ce mode ne restaure aucun état métier.
 
 Le planificateur de confiance appelle `integration.recovery.maintenance`
 au démarrage et régulièrement, par exemple toutes les heures. Fournir
@@ -72,7 +110,8 @@ authentifié prévaut sur la date du système de fichiers.
    projections, historiques, résumés, caches, files et traces des applications.
    Le contrôle doit réussir avant et après la validation. Le code de reprise
    ne connaît pas les chemins privés de ces services.
-4. Dans `validate(registry, store)`, rétablir les services à partir des deux
+4. Dans `validate(registry, store, journal)`, relier le journal restauré à la cible
+   `workflows` et rétablir les services à partir des deux
    magasins fournis, recharger les droits courants et les cibles de révocation
    sous leurs noms d’origine. Raccorder les services pour rejouer les retraits
    en attente. Contrôler les oublis, le refus des anciens accès et la cohérence
@@ -86,14 +125,15 @@ result = archives.recover(
     parent=staging_dir,
     witness=current_witness,
     vault=current_vault,
+    journal=(journal_key, current_business_witness),
     incident=incident_utc,
     validate=validate,
     purge_derivatives=purge_derivatives,
 )
 ```
 
-Seul le nouveau répertoire `result.directory` contient la paire validée
-`identity.db` et `memory.db`. Le serveur ne bascule jamais automatiquement.
+Seul le nouveau répertoire `result.directory` contient les trois fichiers validés
+`identity.db`, `memory.db` et `journal`. Le serveur ne bascule jamais automatiquement.
 En cas de refus, conserver la quarantaine protégée et les témoins, notamment
 si des accusés ont déjà avancé le registre. Ne jamais démarrer sur une
 quarantaine ni remplacer un témoin par une copie ancienne. Examiner les

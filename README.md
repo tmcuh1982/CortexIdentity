@@ -74,6 +74,32 @@ contrôles, l’ouverture est refusée. Relier la veille et le réveil à
 `host.sleep()` et `host.resume()`. Aucune session ne reprend automatiquement.
 Les interfaces de simulation et la copie SQLite historique restent disponibles.
 
+### Stockage actif et reprise locale du journal
+
+Avant de créer les fichiers, appeler `privacy.require_storage()`. Pour Memory,
+utiliser `with privacy.open_store(path, vault=vault) as store:`. Fournir deux
+sondes supplémentaires à `PrivacyControls`. La sonde `encrypted_volume` doit
+vérifier le chiffrement des volumes portant les fichiers actifs et temporaires.
+La sonde `keys_available` doit confirmer l’accès aux clés requises. Une erreur
+ou toute réponse autre que `True` bloque l’ouverture. L’hôte contrôle aussi le
+coffre Memory et le journal métier configuré au démarrage, au réveil et lors
+des contrôles de disponibilité. Un appel direct à `Store` contourne le contrôle
+préalable. SQLite reste lisible sur le volume monté. Ces sondes ne configurent
+pas FileVault.
+
+Avec un seul écrivain, conserver les fichiers cachés `.pending` près du
+journal. Après une interruption, rouvrir avec la même clé et le témoin courant,
+sans `create=True`. Si le journal principal ne correspond plus au témoin,
+seule la copie chiffrée portant son empreinte exacte peut être publiée après
+validation. En cas de refus, conserver les fichiers et le témoin pour diagnostic.
+Une interruption avant validation par le témoin peut laisser une copie orpheline.
+Cette reprise locale suppose un témoin durable et ne couvre pas la perte du
+volume. Pour une sauvegarde conjointe, fournir le journal à
+`Archives.save` et sa clé avec le témoin courant à `Archives.recover`.
+Voir la [configuration macOS et la procédure de reprise](docs/reprise-0.13.0.md).
+Après toute modification du journal, renouveler la sauvegarde. Une archive
+dont le journal est antérieur au témoin est refusée.
+
 ## Profil de livraison 0.16.0
 
 Le [profil de livraison](delivery/pyproject.toml) assemble les cinq dépôts
