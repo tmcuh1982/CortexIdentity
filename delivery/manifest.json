@@ -18,14 +18,14 @@
     "release": "af1aa03bc29e91df1fae52b585c67ce8f4fd2ed00caebf857d52bda9e0b5853f",
     "workflows": "2c9d1d6e403e3d3ba589cc8c21974e9c2729fa11b74d22626b2500c3ddf7e668"
   },
-  "lock": "3fa45e8e1e62b6cf8d43cfef8c65747d96abd4daa8ae3ccb9f73a8ba5845c00a",
+  "lock": "fdebf81bc5f849aa3e48d0a03d626c6f52f8919954185a104413481cba7efdac",
   "packages": {
     "cortexidentity": {
       "sha256": "5af559bf9676720bb933844c151c47316526b77cb43cc9922c3c56627d20cec8",
       "version": "0.16.0"
     },
     "cortexmemory": {
-      "sha256": "9b6d7173f8ad7f236702dace6daa1deaecd436205164602e94efbd8d0ae2b348",
+      "sha256": "06e349567aad89913c7e010fb4fbc915089ca71245c1a5bfcb055cad26a1b1f3",
       "version": "0.1.0.dev0"
     },
     "cortexmux": {

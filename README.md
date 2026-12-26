@@ -27,6 +27,12 @@ une identité fictive puis interrompre la session. En production, le serveur vé
 l’identité avant tout appel à `verify`. CortexPolicy décide des droits et le
 composant de restitution contrôle le canal de sortie.
 
+## Prototype web autonome
+
+La [recette web](docs/web-security.md) utilise deux sites WSGI fictifs et
+un fournisseur simulé. Depuis ce dépôt, exécuter `uv run --offline pytest -q tests/test_web.py`.
+Le prototype reste hors de la roue robot et ne lance aucun serveur.
+
 ## Guides
 
 | Objectif | Point de départ |
