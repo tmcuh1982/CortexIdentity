@@ -1,6 +1,6 @@
 # Sécurité web réutilisable
 
-**Projet responsable — CortexIdentity · Lot 1 vérifié hors ligne · Aucun déploiement demandé**
+**Projet responsable — CortexIdentity · Lots 1 à 3 vérifiés hors ligne · Aucun déploiement demandé**
 
 ## Besoin et cas d’usage
 
@@ -18,6 +18,18 @@ Permettre à deux applications web indépendantes de vérifier une identité, de
 
 CortexMemory a vérifié sur iPhone une connexion privée Tailscale, TLS 1.3, une clé d’accès, le refus et la validation de corrections fictives, puis la purge et le masquage pendant la consultation. Reprendre ces scénarios comme critères de recette. Le QR, l’inscription temporaire et le serveur de démonstration ne constituent pas une gestion permanente des comptes. Aucun import du projet de démonstration.
 
+## Préparation du lot 3
+
+Le [registre et le banc iPhone](iphone-trial.md) assurent la reprise locale
+des clés et préparent deux essais indépendants sur réseau privé. Les mesures
+physiques et les accusés interservices restent à qualifier.
+
+## Pilote du lot 2
+
+Le [guide du pilote](web-pilot.md) décrit la roue autonome, les routes WSGI,
+les preuves WebAuthn et la recette Chromium. Les limites du banc simulé
+ci-dessous concernent le lot 1. La qualification physique reste ouverte.
+
 ## Exécuter le lot 1
 
 Depuis le dépôt avec les dépendances de développement installées, lancer
@@ -31,7 +43,7 @@ Python du banc. Ne pas publier ces applications.
 
 ### Contrat Python du prototype
 
-- [WebAuthority](../web/identity.py) reçoit une origine fixe et un vérificateur.
+- [WebAuthority](../web/cortexidentity_web/identity.py) reçoit une origine fixe et un vérificateur.
   Après authentification, le serveur seul appelle `open_verified(identity)`.
   Il garde la provenance de l’identité et distingue émetteur et sujet.
   Le cookie opaque fourni par le banc à `resolve` diffère de la référence
