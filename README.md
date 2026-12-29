@@ -33,7 +33,7 @@ Le [pilote du lot 2](docs/web-pilot.md) fournit une roue Python autonome,
 un adaptateur WSGI et un client navigateur. WebAuthn, plusieurs clés et
 la récupération par clé de secours sont testés hors ligne. Le [lot 3](docs/iphone-trial.md)
 ajoute un registre chiffré facultatif et le banc iPhone via Tailscale.
-Réserver le pilote aux données fictives. Les essais physiques restent à faire.
+Réserver le pilote aux données fictives. Le premier [relevé iPhone sur A](docs/iphone-trial.md) est partiel.
 
 ### Prototype web autonome
 

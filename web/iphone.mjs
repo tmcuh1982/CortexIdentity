@@ -1,9 +1,13 @@
 import {ceremony, usePasskey, watch} from "./client.mjs"
 const output = document.querySelector("output")
 const view = document.querySelector("section")
+class Offline extends Error {}
 async function post(path, body = "{}") {
-  const response = await fetch(path, {method:"POST", mode:"same-origin", redirect:"error",
+  let response
+  try {
+    response = await fetch(path, {method:"POST", mode:"same-origin", redirect:"error",
     cache:"no-store", headers:{"X-Cortex-Request":"1","Content-Type":"application/json"}, body})
+  } catch { throw new Offline() }
   if (!response.ok) throw Error()
   return response.text()
 }
@@ -35,13 +39,23 @@ for (const button of document.querySelectorAll("button")) {
         const proof = await usePasskey(options, "enroll")
         step = "Validation de la clé par le serveur"
         await post("/initial", proof)
+      } else if (button.id === "login" || button.id === "confirm") {
+        const path = "/" + button.id
+        step = "Demande du défi"
+        const options = await post(path + "/options")
+        step = "Validation sur l’iPhone"
+        const proof = await usePasskey(options, "approve")
+        step = "Vérification par le serveur"
+        await post(path, proof)
       } else if (button.id === "view") {
         await display()
         return
       } else await ceremony(button.id)
       output.textContent = "Opération réussie."
-    } catch {
-      output.textContent = step + " refusée ou interrompue."
+    } catch (error) {
+      output.textContent = error instanceof Offline
+        ? "Serveur inaccessible. Vérifiez Tailscale et la durée du banc."
+        : step + " refusée ou interrompue."
     }
   }
 }

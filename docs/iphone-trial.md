@@ -1,6 +1,24 @@
 # Lot 3 — registre protégé et recette iPhone
 
-**Statut — tests logiciels hors ligne. Essai physique et mesures en attente.**
+**Statut — essai physique partiel sur A, qualification de B en attente.**
+
+## Relevé du site A — 26 et 28 décembre 2026
+
+Sur iPhone physique dans Chrome, l’utilisateur a confirmé l’inscription,
+la connexion avec Face ID, une correction acceptée puis un second essai
+refusé. La vue a disparu après la révocation programmée. Mesures affichées
+sur ce passage : **0,08 ms** pour le blocage serveur et **532,15 ms**
+pour l’accusé de masquage. La même clé a permis de se reconnecter après
+redémarrage sans réinscription.
+
+Pendant la coupure, la vue a disparu sans mesure. Le passage en arrière-plan
+peut aussi expliquer le masquage. Au retour, le navigateur a signalé un
+refus ou une interruption de la demande de défi. Ce message seul ne prouve
+pas la cause du refus. Le banc A a été arrêté et le port 9443 contrôlé libre.
+Restent notamment le test d’un appareil exclu, l’annulation volontaire
+d’une assertion, la revue des journaux et la qualification indépendante de B.
+
+## Périmètre du banc
 Ce banc macOS est réservé à deux sites fictifs. Il ne modifie ni Tailscale,
 ni les règles réseau, ni les certificats. Il ne lance rien à l’import.
 Les fichiers web/iphone.* restent hors de la roue autonome.
@@ -100,6 +118,8 @@ création partielle, préserver les éléments et diagnostiquer hors ligne.
 
 Une seule consultation chronométrée par lancement. Arrêter avec Ctrl+C.
 La boucle cesse d’accepter les requêtes après cinq minutes environ.
+En reprise uniquement, ajouter `--minutes 15` pour quinze minutes si une clé
+fixture est enregistrée. Les délais de session et de défi restent inchangés.
 Vérifier ensuite l’absence d’écoute du banc avec
 `lsof -nP -iTCP:443 -iTCP:9443 -sTCP:LISTEN`. La correction fictive revient à sa
 version initiale au lancement suivant. Les clés et retraits persistent.
@@ -109,7 +129,7 @@ version initiale au lancement suivant. Les clés et retraits persistent.
 | Appareil exclu | Aucune page accessible sur A et B | À relever |
 | Connexion à A | B exige sa propre clé. Refuser une assertion puis réessayer | À relever |
 | Correction | Annuler, puis accepter une fois. Le second envoi est refusé | À relever |
-| Consultation A | Afficher, laisser Safari au premier plan et attendre la révocation programmée après 8 s. Le texte disparaît | Serveur … ms / accusé … ms |
+| Consultation A | Afficher, laisser Safari au premier plan et attendre la révocation programmée après 8 s. Le texte disparaît | 0,08 ms / 532,15 ms dans Chrome |
 | Autonomie B | Arrêter A, se connecter à B et refaire la consultation | Serveur … ms / accusé … ms |
 | Coupure | Sur un nouveau passage, couper le réseau pendant la vue. Masquage sans résultat positif de révocation | À relever |
 | Reprise | Redémarrer sans les deux options. Les sessions anciennes échouent et la clé enregistrée permet une nouvelle connexion | À relever |

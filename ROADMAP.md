@@ -6,7 +6,7 @@
 - [x] Lot 2 — [Pilote installable](docs/web-pilot.md), WebAuthn par origine, cookies et CSRF, plusieurs clés, récupération par clé de secours, tâches en attente et masquage dans Chromium.
 - [x] Lot 3 logiciel — [Persistance et banc iPhone](docs/iphone-trial.md). Chiffrement, témoin indépendant, reprise après interruption, filtrage du pair et mesures séparées.
 - [ ] Avant ouverture — Définir les règles de secours, le délai de propagation et le besoin éventuel de SSO OIDC. Qualifier la séparation physique du témoin et la reprise des révocations distribuées.
-- [ ] Lot 3 terrain — Qualifier deux domaines HTTPS privés sur Tailscale, un iPhone et un appareil exclu. Mesurer les délais et vérifier les reprises après coupure et redémarrage.
+- [ ] Lot 3 terrain — Compléter le [relevé partiel sur A](docs/iphone-trial.md), tester B avec A arrêté, un appareil exclu et l’isolation des deux origines.
 
 ## Autres pistes
 

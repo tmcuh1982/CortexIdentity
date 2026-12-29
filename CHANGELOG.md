@@ -2,6 +2,11 @@
 
 ## Non publié
 
+- Premier relevé physique du site A sur iPhone, avec masquage et reconnexion après redémarrage. Qualification du site B en attente.
+
+- Banc iPhone — Distinction entre indisponibilité réseau, validation locale
+  et refus serveur. Option de reprise de quinze minutes sans réinscription.
+
 - CortexIdentity Web 0.1.0a3 — Port HTTPS 9443 facultatif pour le banc
   iPhone sans privilèges. Vérification stricte du port pour Host et Origin,
   ainsi que pour les assertions WebAuthn. Le port par défaut reste 443.
@@ -11,7 +16,7 @@
   Les sessions et les défis disparaissent au redémarrage.
 - Banc macOS facultatif pour deux sites Tailscale indépendants avec contrôle
   du pair iOS, TLS 1.3 et mesure du blocage et de l’accusé de masquage.
-  Seuls les contrôles hors ligne ont été exécutés.
+  Première recette réalisée hors ligne.
 
 - Lot 2 web — Distribution autonome cortexidentity-web 0.1.0a1,
   vérification WebAuthn et adaptateur WSGI. Ajout et retrait de clés,
