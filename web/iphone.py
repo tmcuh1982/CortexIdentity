@@ -218,9 +218,12 @@ def main() -> None:
     for option in ("host", "peer", "certificate", "private-key", "data", "witness"):
         parser.add_argument("--" + option, required=True)
     parser.add_argument("--port", type=int, choices=(443, 9443), default=443)
+    parser.add_argument("--minutes", type=int, choices=(5, 15), default=5)
     parser.add_argument("--create", action="store_true")
     parser.add_argument("--initial", action="store_true")
     args = parser.parse_args()
+    if args.minutes != 5 and (args.initial or args.create):
+        parser.error("Fenêtre prolongée réservée à la reprise")
     address, ips = select(ts("status", "--json"), args.host, args.peer)
 
     def peer(ip: str) -> bool:
@@ -254,12 +257,16 @@ def main() -> None:
         Path(args.data), Path(args.witness), bytes.fromhex(secret), create=args.create
     ) as registry:
         pilot = Pilot(args.host, registry=registry, port=args.port)
+        if args.minutes == 15 and not any(
+            key.subject == "fixture" for key in pilot._keys.values()
+        ):
+            raise PermissionError
         with Server((address, args.port), Handler) as server:
             server.context = context
             trial = Trial(pilot, peer, initial=args.initial)
             server.set_app(trial)
             server.timeout = 1
-            deadline = monotonic() + 300
+            deadline = monotonic() + 60 * args.minutes
             try:
                 while monotonic() < deadline:
                     server.handle_request()

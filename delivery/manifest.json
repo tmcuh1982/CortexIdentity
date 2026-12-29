@@ -25,11 +25,11 @@
       "version": "0.16.0"
     },
     "cortexmemory": {
-      "sha256": "06e349567aad89913c7e010fb4fbc915089ca71245c1a5bfcb055cad26a1b1f3",
+      "sha256": "5a0d58bd68d28fffe1a25aca256a9e1b990cbb0ca6e0e37a5c67537acd5fc216",
       "version": "0.1.0.dev0"
     },
     "cortexmux": {
-      "sha256": "b4a02ae9f3525c09263c7acf016c48d3f87621929f5dfa8a66fe439d595ebfca",
+      "sha256": "82ea9d67736a52891581bb0395b80d74039d968ac6e2a1aa602dff95383d7d68",
       "version": "1.4.1"
     },
     "cortexpolicy": {
